@@ -1,10 +1,12 @@
 ﻿
 // let data = [|
-//     "#.#.#"
-//     "....."
-//     "#.#.#"
-//     "....."
-//     "#.#.#"
+//     "#..#..#"
+//     "......."
+//     "......."
+//     "#..#..#"
+//     "......."
+//     "......."
+//     "#..#..#"
 // |]
 let data = System.IO.File.ReadAllLines "input.txt"
 
@@ -12,11 +14,27 @@ let allPoints = data |> Seq.mapi (fun i line -> line |> Seq.mapi (fun j c -> if 
 let pointSet = Set.ofArray allPoints
 let maxSize = data[0].Length - 1
 
+let mutable found = Set.empty
+
 // Part 1
+let checkSquare i j k = 
+    Set.contains (i, j+k) pointSet && Set.contains (i+k, j) pointSet && Set.contains (i+k, j+k) pointSet
 allPoints |> Seq.sumBy (fun (i, j) -> 
         let localMax = min (data[0].Length - 1 - i) (data.Length - 1 - j)
-        [1..localMax] |> Seq.filter (fun k -> 
-            Set.contains (i, j+k) pointSet && Set.contains (i+k, j) pointSet && Set.contains (i+k, j+k) pointSet) 
-            |> Seq.length
-    ) 
+        [1..localMax] |> Seq.filter (checkSquare i j) |> Seq.length) 
+    |> printfn "%i"
+
+// Part 2
+let countSquares i j k = 
+    [0..k-1] |> Seq.filter (fun m ->
+        let (p1, p2, p3, p4) = ((i, j), (i+m, j+k-m), (i+k, j-m),  (i+k-m, j+k-m))
+        if Set.contains (p1, p2, p3, p4) found then false
+        else if Set.contains p2 pointSet && Set.contains p3 pointSet && Set.contains p4 pointSet then
+            found <- Set.add (p1, p2, p3, p4) found
+            true
+        else
+            false
+    ) |> Seq.length    
+allPoints |> Seq.sumBy (fun (i, j) -> 
+        [1..data[0].Length] |> Seq.sumBy (countSquares i j)) 
     |> printfn "%i"

@@ -14,6 +14,24 @@ let allPoints = data |> Seq.mapi (fun i line -> line |> Seq.mapi (fun j c -> if 
 let pointSet = Set.ofArray allPoints
 let maxSize = data[0].Length - 1
 
+// .#...#
+// ......
+// ......
+// ......
+// .#...#
+
+// .#.... 
+// ....#. 1-1
+// ......
+// #..... -1-1
+// ...#.. 0-2
+
+// ..#... 
+// ...... 
+// #...#. -2-2 +2-2 
+// ...... 
+// ..#... 0-4
+
 // Part 1
 let checkSquare i j k = 
     let (p2, p3, p4) = ((i, j+k), (i+k, j+k),  (i+k, j))
@@ -28,7 +46,7 @@ let mutable found = Set.empty
 // Part 2
 let countSquares i j k = 
     [0..k-1] |> Seq.filter (fun m ->
-        let (p1, p2, p3, p4) = ((i, j), (i+m, j+k-m), (i+k+m, j+k-m),  (i+k-m, j-m))
+        let (p1, p2, p3, p4) = ((i, j), (i+m, j+k-m), (i+k, j+k-(2*m)),  (i+k-m, j-m))
         if Set.contains (p1, p2, p3, p4) found then false
         else if Set.contains p2 pointSet && Set.contains p3 pointSet && Set.contains p4 pointSet then
             found <- Set.add (p1, p2, p3, p4) found

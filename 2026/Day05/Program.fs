@@ -1,5 +1,5 @@
 ﻿
-// let data = "[9] [*9] [/2] [1->9] [oct] [bksp]"
+//let data = "[9] [*9] [/2] [1->9] [oct] [bksp]"
 let data = System.IO.File.ReadAllText "input.txt"
 
 type Button = 
@@ -49,3 +49,12 @@ buttons |> Seq.collect (fun a ->
         |> Seq.distinct
         |> Seq.sum
         |> printfn "%i"
+
+// Part 2
+let rec search found accs =
+    let next = accs |> Array.collect (fun acc -> buttons |> Array.map (fun b -> apply b acc) |> Array.filter (fun n -> not (Set.contains n found)))
+    if next.Length = 0 then found
+    else
+        let newFound = Set.union found (Set.ofSeq next)
+        search newFound next
+search Set.empty [|0|] |> Seq.sum |> printfn "%i"

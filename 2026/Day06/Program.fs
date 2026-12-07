@@ -43,27 +43,20 @@ let rec followEdge grid n delta =
 let startGrid = Map.empty |> Map.add tl (0, 0) |> Map.add tlEdges[0] (1, 0)
 let edge1 = followEdge startGrid tlEdges[0] (1, 0)
 let edge2 = followEdge (Map.add tlEdges[1] (0, 1) edge1) tlEdges[1] (0, 1)
-let tr = Map.toArray edge2 |> Seq.maxBy (fun (_, (x, _)) -> x) |> fst
-let bl = Map.toArray edge2 |> Seq.maxBy (fun (_, (_, y)) -> y) |> fst
-let edge3 = followEdge edge2 tr (0, 1)
-let edge4 = followEdge edge3 bl (1, 0)
 
-let rec fill grid =
-    let next = rules |> Map.tryFindKey (fun a (s, c) -> not (Map.containsKey a grid) && s = 4 && Array.length (Array.filter (fun co -> Map.containsKey co grid) c) >= 2)
-    match next with
-    | None -> grid
-    | Some n -> 
-        let connected = rules[n] |> snd |> Array.choose (fun o -> Map.tryFind o grid)
-        let len = float (Array.length connected)
-        let mid = (int (floor ((Array.sumBy (fst >> float) connected / len) + 0.5)), int (floor ((Array.sumBy (snd >> float) connected / len) + 0.5)))
-        let newGrid = Map.add n mid grid
-        fill newGrid
+let connections = rules |> Map.toArray |> Array.map (fun (a, (_, b)) -> a, Set.ofArray b)
+let mutable grid = edge2 |> Map.toArray |> Array.map (fun (a, b) -> b, a) |> Map.ofArray
+let mutable visited = Set.empty
 
-let finalGrid = fill edge4
+for j in [1..40] do
+    for i in [1..40] do
+        let pos = (i, j)
+        printfn "%A: left %i (%A) top %i (%A)" pos grid[(i-1, j)] (i-1, j) grid[(i, j-1)] (i, j-1)
+        let elem = connections |> Array.find (fun (a, o) -> not (Set.contains a visited) && Set.contains grid[(i-1, j)] o && Set.contains grid[(i, j-1)] o) |> fst
+        visited <- Set.add elem visited
+        grid <- Map.add pos elem grid
 
-for i in [0..40] do
-    for j in [0..40] do
-        match Map.tryFindKey (fun _ b -> b = (i, j)) finalGrid with
-        | Some key -> printf "[%4i] " key
-        | None -> printf "[####] "
-    printfn ""
+let finalGrid = grid
+
+// Part 1
+printfn "%i" grid[(20,20)]

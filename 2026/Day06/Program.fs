@@ -47,18 +47,30 @@ let startVisited = Set.empty.Add tl
 let finalGrid = lineFill startGrid startVisited (0, 0)
 
 // Part 1
-// printfn "%i" finalGrid[(20,20)]
+printfn "%i" finalGrid[(20,20)]
 
 // Part 2
 let rev = finalGrid |> Map.toArray |> Array.map (fun (a, b) -> b, a) |> Map.ofArray
-let rotate = Map.map (fun _ (x, y) -> (2 - y, x))
+let transpose = Map.map (fun _ (x, y) -> (y, x))
+let flipH = Map.map (fun _ (x, y) -> (40 - x, y))
+let flipV = Map.map (fun _ (x, y) -> (x, 40 - y))
 
-let printgrid n grid =
-    for i in [0..n-1] do
-        for j in [0..n-1] do
-            let n = Map.findKey (fun _ (x, y) -> (x, y) = (i, j)) grid
-            printfn "%i " n 
-        printfn ""
+let rots = [|
+        rev
+        rev |> flipH |> transpose
+        rev |> flipV |> flipH
+        rev |> flipV |> transpose
+    |]
+let all = rots |> Array.collect (fun g -> [| g; flipH g |])
 
-printgrid 40 rev
-printgrid 40 (rotate rev)
+let diff (x1, y1) (x2, y2) = x1 - x2, y1 - y2
+let r1_2 = diff (47, 30) (29, 59)
+let r1_3 = diff (47, 30) (56, 35)
+let r2_3 = diff (29, 59) (56, 35)
+
+all 
+    |> Array.find (fun g -> diff g[1] g[2] = r1_2 && diff g[1] g[3] = r1_3 && diff g[2] g[3] = r2_3) 
+    |> fun g -> 
+        let (dx, dy) = diff (47, 30) g[1]
+        let (tx, ty) = g[2026]
+        printfn "%i,%i" (tx + dx) (ty + dy)

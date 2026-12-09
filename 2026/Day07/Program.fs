@@ -31,54 +31,26 @@ let instructions =
             parts[0], Between (parts[3], parts[5]))
 
 let mutable memo = Map.empty
-let insMap = Map.ofArray instructions
 let rec findPos key =
-    if Map.containsKey key memo then memo[key]
-    else
-        let res = 
-            let directs = instructions |> Array.filter (fun (a, _) -> a = key)
-            if directs.Length > 0 then
-                directs 
-                |> Array.tryPick(
-                    function 
-                    | Coord (x, y) -> Some (x, y) 
-                    | Diff (x, y, o) -> findPos o |> Option.map (fun (ox, oy) -> x + ox, y + oy)
-                    | Between (a, b) ->
-                        findPos a |> Option.map (fun (x1, y1) -> 
-                            findPos b |> Option.map (fun (x2, y2) ->
-                                (x2 - x1)/2 + x1, (y2 - y1)/2 + y1)))
-            else
-                instructions |> Array.tryPick (
-                    fun (a, i) -> 
-                        match i with
-                        | Diff (x, y, o) when o = key -> findPos a |> Option.map (fun (ox, oy) -> ox - x, oy - y)
-                        | Between (b1, b2) when b1 = key -> 
-                            findPos b2 
-                            |> Option.map (fun (b2x, b2y) -> 
-                                findPos a 
-                                |> Option.map (fun (ax, ay) -> 
-                                    ax - (b2x - ax), ay - (b2y - ay)))
-                        | Between (b1, b2) when b2 = key -> 
-                            findPos b1 
-                            |> Option.map (fun (b1x, b1y) -> 
-                                findPos a 
-                                |> Option.map (fun (ax, ay) -> 
-                                    ax + (ax - b1x), ay + (ay - b1y)))
-                        | _ -> None)
-        memo <- Map.add key res memo
-        res
-    
+    match Map.tryFind key memo with
+    | Some coord -> coord
+    | None ->
+        match instructions |> Array.tryPick (fun (a, b) -> if a = key then tryApply b else None) with
+        | Some pos ->
+            memo <- Map.add key pos memo
+            pos
+        | None ->
+            failwithf "unable to determine position of %s" key
+and tryApply = function
+    | Coord (x, y) -> Some (x, y)
+    | Diff (dx, dy, other) ->
+        let (ox, oy) = findPos other
+        Some (ox + dx, oy + dy)
+    | Between (a, b) ->
+        let (x1, y1) = findPos a
+        let (x2, y2) = findPos b
+        Some ((x2 - x1)/2 + x1, (y2 - y1)/2 + y1)
 
 // Part 1
-printfn "%A" (findPos "SHOVEL")
-
-// Part 2
-let odd = instructions |> Array.groupBy fst |> Array.filter (fun (_, b) -> Array.length b > 1)
-printfn "%A" odd
-
-// WNBTKP is between CVJS and X
-// WNBTKP is between CVJS and TBMM
-// PH is between TBMM and MKHDFQ
-// PH is between MKHDFQ and QG
-// QQM is between MKHDFQ and STK
-// QG is +71,+108 from PPN
+let (x, y) = findPos "SHOVEL"
+printfn "%i,%i" x y

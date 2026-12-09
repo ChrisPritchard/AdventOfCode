@@ -67,6 +67,12 @@ let ruleSolvable = function
     | Diff (_, _, a) -> Map.containsKey a memo
     | Between (a, b) -> Map.containsKey a memo && Map.containsKey b memo
 
+let ruleRevSolvable key (o, ins) =
+    Map.containsKey o memo && 
+        match ins with
+        | Between (b, c) -> (b = key && Map.containsKey c memo) || (c = key && Map.containsKey b memo)
+        | _ -> true // coord will not be there, diff will have the target as its subject
+
 let ruleReferencesKey key (a, ins) =
     a = key || 
         match ins with 
@@ -89,11 +95,11 @@ let allMissing =
     |> Seq.toArray
 
 let revSolve (key, (o, ins)) =
-    if o = key && allFound ins then (tryApply ins).Value
+    if o = key && ruleSolvable ins then (tryApply ins).Value
     else
         let (x, y) = findPos o
         match ins with
-        | Diff (dx, dy, _) -> (x - dx, y - dy)
+        | Diff (dx, dy, a) when a = key -> (x - dx, y - dy)
         | Between (a, b) when a = key ->
             let (x2, y2) = findPos b
             (x - (x2 - x), y - (y2 - y))
@@ -104,37 +110,21 @@ let revSolve (key, (o, ins)) =
 
 let rec findX () = 
     let unsolved = allMissing |> Seq.filter (fun (o, _) -> not (Map.containsKey o memo))
-    let next = unsolved |> Seq.find (fun (_, rules) -> Seq.exists ruleSolvable rules || )
-
-let mutable solved = 0
-while solved <> allMissing.Length do
-    let solvable = 
-        allMissing 
-        |> Seq.pick (fun (o, rules) ->
-            if Map.containsKey o memo then None
-            else
+    try
+        let (next, key, rule) = 
+            unsolved 
+            |> Seq.pick (fun (o, rules) -> 
                 rules 
-                |> Seq.tryFind (fun (key, ins) ->
-                    (key = o && allFound ins)
-                    || (Map.containsKey key memo && 
-                        match ins with
-                        | Between (b, c) -> (b = o && Map.containsKey c memo) || (c = o && Map.containsKey b memo)
-                        | _ -> true))
-                |> Option.map (fun r -> (o, r))
-                )
-    let pos = revSolve solvable
-    memo <- Map.add (fst solvable) pos memo
-    printfn "found missing %s" (fst solvable)
-    solved <- solved + 1
+                |> Seq.tryFind (fun (a, ins) -> (a = o && ruleSolvable ins) || (a <> o && ruleRevSolvable o (a, ins)))
+                |> Option.map (fun (a, ins) -> o, a, ins))
+        
+        let pos = revSolve (next, (key, rule))
+        if next = "X" then pos
+        else
+            memo <- Map.add next pos memo
+            printfn "solved %s" next
+            findX ()
+    with _ -> 
+        failwithf "couldn't find solvable remainder; left: %i \n%A" (Seq.length unsolved) (Array.ofSeq unsolved)
 
-// WNBTKP is between CVJS and X
-// WNBTKP is between CVJS and TBMM (so TBMM = X)
-
-// PH is between TBMM and MKHDFQ
-// PH is between MKHDFQ and QG (so QG = TBMM = X)
-
-// QG is +71,+108 from PPN
-// KDFWQ is +71,+108 from PPN
-
-// D is between WVB and KDFWQ
-// D is between FCWQM and QRHTDF
+findX () |> printfn "%A"

@@ -30,17 +30,16 @@ let instructions =
         else
             parts[0], Between (parts[3], parts[5]))
 
+let byKey = instructions |> Array.groupBy fst |> Array.map (fun (a, b) -> a, Array.map snd b) |> Map.ofArray
+
 let mutable memo = Map.empty
 let rec findPos key =
     match Map.tryFind key memo with
     | Some coord -> coord
     | None ->
-        match instructions |> Array.tryPick (fun (a, b) -> if a = key then tryApply b else None) with
-        | Some pos ->
-            memo <- Map.add key pos memo
-            pos
-        | None ->
-            failwithf "unable to determine position of %s" key
+        let pos = byKey[key] |> Array.pick tryApply
+        memo <- Map.add key pos memo
+        pos
 and tryApply = function
     | Coord (x, y) -> Some (x, y)
     | Diff (dx, dy, other) ->
@@ -54,3 +53,75 @@ and tryApply = function
 // Part 1
 let (x, y) = findPos "SHOVEL"
 printfn "%i,%i" x y
+
+// Part 2
+
+let allMissing = 
+    instructions 
+    |> Seq.collect (fun (a, b) ->
+        match b with
+        | Coord _ -> [a]
+        | Diff (_, _, b) -> [a;b]
+        | Between (b, c) -> [a;b;c])
+        |> Seq.distinct
+        |> Seq.filter (fun o -> 
+            try
+                findPos o |> ignore
+            with _ -> ()
+            not (Map.containsKey o memo))
+        |> Seq.map (fun o -> 
+            o, instructions |> Array.filter (fun (a, ins) -> 
+                a = o || match ins with Diff (_, _, b) -> b = o | Between (a, b) -> a = o || b = o | _ -> false))
+        |> Seq.toArray
+
+let allFound = function
+    | Coord _ -> true
+    | Diff (_, _, a) -> Map.containsKey a memo
+    | Between (a, b) -> Map.containsKey a memo && Map.containsKey b memo
+
+let revSolve (key, (o, ins)) =
+    if o = key && allFound ins then (tryApply ins).Value
+    else
+        let (x, y) = findPos o
+        match ins with
+        | Diff (dx, dy, _) -> (x - dx, y - dy)
+        | Between (a, b) when a = key ->
+            let (x2, y2) = findPos b
+            (x - (x2 - x), y - (y2 - y))
+        | Between (a, b) when b = key ->
+            let (x2, y2) = findPos a
+            (x + (x - x2), y + (y - y2))
+        | _ -> failwithf "invalid solvable rule %A" ins
+
+let mutable solved = 0
+while solved <> allMissing.Length do
+    let solvable = 
+        allMissing 
+        |> Seq.pick (fun (o, rules) ->
+            if Map.containsKey o memo then None
+            else
+                rules 
+                |> Seq.tryFind (fun (key, ins) ->
+                    (key = o && allFound ins)
+                    || (Map.containsKey key memo && 
+                        match ins with
+                        | Between (b, c) -> (b = o && Map.containsKey c memo) || (c = o && Map.containsKey b memo)
+                        | _ -> true))
+                |> Option.map (fun r -> (o, r))
+                )
+    let pos = revSolve solvable
+    memo <- Map.add (fst solvable) pos memo
+    printfn "found missing %s" (fst solvable)
+    solved <- solved + 1
+
+// WNBTKP is between CVJS and X
+// WNBTKP is between CVJS and TBMM (so TBMM = X)
+
+// PH is between TBMM and MKHDFQ
+// PH is between MKHDFQ and QG (so QG = TBMM = X)
+
+// QG is +71,+108 from PPN
+// KDFWQ is +71,+108 from PPN
+
+// D is between WVB and KDFWQ
+// D is between FCWQM and QRHTDF

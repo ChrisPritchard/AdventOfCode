@@ -56,28 +56,37 @@ printfn "%i,%i" x y
 
 // Part 2
 
-let allMissing = 
-    instructions 
-    |> Seq.collect (fun (a, b) ->
-        match b with
-        | Coord _ -> [a]
-        | Diff (_, _, b) -> [a;b]
-        | Between (b, c) -> [a;b;c])
-        |> Seq.distinct
-        |> Seq.filter (fun o -> 
-            try
-                findPos o |> ignore
-            with _ -> ()
-            not (Map.containsKey o memo))
-        |> Seq.map (fun o -> 
-            o, instructions |> Array.filter (fun (a, ins) -> 
-                a = o || match ins with Diff (_, _, b) -> b = o | Between (a, b) -> a = o || b = o | _ -> false))
-        |> Seq.toArray
+let referencedKeys (a, b) =
+    match b with
+    | Coord _ -> [a]
+    | Diff (_, _, b) -> [a;b]
+    | Between (b, c) -> [a;b;c]
 
-let allFound = function
+let ruleSolvable = function
     | Coord _ -> true
     | Diff (_, _, a) -> Map.containsKey a memo
     | Between (a, b) -> Map.containsKey a memo && Map.containsKey b memo
+
+let ruleReferencesKey key (a, ins) =
+    a = key || 
+        match ins with 
+        | Diff (_, _, b) -> b = key
+        | Between (a, b) -> a = key || b = key
+        | _ -> false
+
+let tryFindPos key =
+    try
+        findPos key |> ignore
+        true
+    with _ -> false
+
+let allMissing = 
+    instructions 
+    |> Seq.collect referencedKeys
+    |> Seq.distinct
+    |> Seq.filter (tryFindPos >> not)
+    |> Seq.map (fun o -> o, instructions |> Array.filter (ruleReferencesKey o))
+    |> Seq.toArray
 
 let revSolve (key, (o, ins)) =
     if o = key && allFound ins then (tryApply ins).Value
@@ -92,6 +101,10 @@ let revSolve (key, (o, ins)) =
             let (x2, y2) = findPos a
             (x + (x - x2), y + (y - y2))
         | _ -> failwithf "invalid solvable rule %A" ins
+
+let rec findX () = 
+    let unsolved = allMissing |> Seq.filter (fun (o, _) -> not (Map.containsKey o memo))
+    let next = unsolved |> Seq.find (fun (_, rules) -> Seq.exists ruleSolvable rules || )
 
 let mutable solved = 0
 while solved <> allMissing.Length do

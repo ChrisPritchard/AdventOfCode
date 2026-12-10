@@ -47,6 +47,7 @@ let findEquivalence ruleA ruleB =
     | Between (a, b), Between (c, d) when a = d && b <> c -> Some (b, c)
     | Between (a, b), Between (c, d) when b = c && a <> d -> Some (a, d)
     | Between (a, b), Between (c, d) when b = d && a <> c -> Some (a, c)
+    | Equivalence a, Equivalence b when a <> b -> Some (a, b)
     | _ -> None
 
 let dupConds = 

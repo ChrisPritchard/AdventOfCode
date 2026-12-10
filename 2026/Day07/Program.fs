@@ -128,3 +128,5 @@ let rec findX () =
         failwithf "couldn't find solvable remainder; left: %i \n%A" (Seq.length unsolved) (Array.ofSeq unsolved)
 
 findX () |> printfn "%A"
+
+// still isnt properly solved: i think the rule set needs to be collapsed to track 'aliases', and as positions are solved, their value in rules is updated to fixed coords (as well as all their aliases)

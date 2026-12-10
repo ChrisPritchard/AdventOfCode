@@ -1,17 +1,17 @@
 ﻿
-// let data = [|
-//     ".........."
-//     ".|.F..|..."
-//     "..|....-.."
-//     "...L.F-..J"
-//     "L...#...-."
-//     ".....-...|"
-//     "..7#L..|.."
-//     "|........."
-//     "..||..-.-."
-//     ".........."
-// |]
-let data = System.IO.File.ReadAllLines "input.txt"
+let data = [|
+    ".........."
+    ".|.F..|..."
+    "..|....-.."
+    "...L.F-..J"
+    "L...#...-."
+    ".....-...|"
+    "..7#L..|.."
+    "|........."
+    "..||..-.-."
+    ".........."
+|]
+// let data = System.IO.File.ReadAllLines "input.txt"
 
 let mutable grid = data |> Seq.mapi (fun y line -> line |> Seq.mapi (fun x c -> (x, y), c)) |> Seq.collect id |> Map.ofSeq
 
@@ -81,3 +81,8 @@ let cost ((x, y), c) =
 grid |> Map.toArray |> Array.sumBy cost |> printfn "%i"
 
 // very slow - could be improved by calculating possibles at every position once, then reducing as elements are updated
+// establish the grid. for each ., identify if it has a fixed set of traces near by. if so set it to (1, valid). 
+// else check how many possible traces it can have, set that to (count, valid set)
+
+// process, priorised queue by count. when updating a 1 to something, we need to recheck its neihbours and update their counts
+// the queue can then be resorted.
